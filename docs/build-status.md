@@ -20,9 +20,9 @@ Last updated: 2026-12-25
   - `PlannerAndMetricsTest`: 7 passed (including separate `javascript:` and `file:///` scheme assertions)
 - `:app:testManualDebugUnitTest`: **3 / 3 Robolectric SDK 35 passed** (`MomentumIntegrationTest`: A04/A06 idempotency & concurrency, A10/A11 widget snapshot & privacy modes, A30/A31 formula-safe CSV & erase-all)
 - `:app:lintManualDebug`: **BUILD SUCCESSFUL (0 errors)**
-- `:app:assembleManualDebug`: `app/build/outputs/apk/manual/debug/app-manual-debug.apk`
-- `:app:assembleAssistedDebug`: `app/build/outputs/apk/assisted/debug/app-assisted-debug.apk`
-- `:app:assembleManualRelease`: `app/build/outputs/apk/manual/release/app-manual-release-unsigned.apk` (R8-minified, resource-shrunk, `lintVitalManualRelease` passed)
+- `:app:assembleManualDebug`: `app/build/outputs/apk/manual/debug/app-manual-debug.apk` (22.41 MB)
+- `:app:assembleAssistedDebug`: `app/build/outputs/apk/assisted/debug/app-assisted-debug.apk` (22.44 MB)
+- `:app:assembleManualRelease`: `app/build/outputs/apk/manual/release/app-manual-release-unsigned.apk` (2.67 MB, R8-minified, resource-shrunk, `lintVitalManualRelease` passed)
 - Live Android 15 (API 35) emulator verification (`emulator-5554`, temporary AVD removed after QA): zero app crashes, Stories 1–4, first-action save, Win Celebration, Today light & dark mode, cold restart persistence, Recovery sheet, Projects (`Active / Templates / Ideas`), `ACTION_SEND` `javascript:alert(1)` warning, Focus, Progress, Settings, `assisted` prominent disclosure modal, live Pixel Launcher widget pin & render (`1 day · Done today`), and widget tap launch.
 - Merged manifest audit: zero `INTERNET`, zero `QUERY_ALL_PACKAGES`, zero `SYSTEM_ALERT_WINDOW`, zero `SCHEDULE_EXACT_ALARM`, zero `USE_FULL_SCREEN_INTENT`, `allowBackup="false"`. WorkManager transitively merges `WAKE_LOCK`, `ACCESS_NETWORK_STATE`, and `FOREGROUND_SERVICE` (`SystemForegroundService`). `manual` contains zero `PACKAGE_USAGE_STATS` and zero `BIND_ACCESSIBILITY_SERVICE`.
 
