@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Momentum</string>
+    <string name="app_promise">Choose where the next five minutes go.</string>
+    <string name="kite_companion_desc">Kite, your sky manta companion</string>
+    <string name="widget_description">Shows your daily streak, next calm step, and a quick break shortcut.</string>
+    <string name="widget_preview_count">1 day</string>
+    <string name="widget_preview_caption">One small step</string>
+</resources>

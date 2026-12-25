@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Optional assisted flavor adds Usage Insights & optional disclosed AccessibilityService ONLY.
+         No INTERNET, no QUERY_ALL_PACKAGES, no SYSTEM_ALERT_WINDOW, no FOREGROUND_SERVICE. -->
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions"
+        xmlns:tools="http://schemas.android.com/tools" />
+
+    <application>
+        <service
+            android:name="dev.momentum.daily.core.platform.MomentumAccessibilityService"
+            android:exported="false"
+            android:label="@string/a11y_service_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/momentum_accessibility_config" />
+        </service>
+    </application>
+</manifest>

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Kite sky manta centered inside safe adaptive zone (33..75) -->
+    <!-- Tail -->
+    <path
+        android:pathData="M54,59 C56,65 49,69 60,73"
+        android:strokeColor="#1B4196"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.8" />
+    <!-- Gold four-point star -->
+    <path
+        android:fillColor="#FFBD55"
+        android:pathData="M61,68.5 L62.6,71.8 L66,73 L62.6,74.2 L61,77.5 L59.4,74.2 L56,73 L59.4,71.8 Z" />
+    <!-- Left wing-fin with signature asymmetrical notch -->
+    <path
+        android:fillColor="#2457C5"
+        android:pathData="M52,41 C40,37 26,44 27,51 L32.5,50.5 L31.2,54.5 C38,59 46,60 53,60 Z" />
+    <!-- Right wing-fin -->
+    <path
+        android:fillColor="#2457C5"
+        android:pathData="M56,41 C68,37 82,44 80,52 C73,59 62,60 55,60 Z" />
+    <!-- Central body -->
+    <path
+        android:fillColor="#2457C5"
+        android:pathData="M54,37 C63,37 68,43 68,50 C68,57 62,61 54,61 C46,61 40,57 40,50 C40,43 45,37 54,37 Z" />
+    <!-- Pale crescent belly -->
+    <path
+        android:fillColor="#DCE8FF"
+        android:pathData="M44,52 Q54,46 64,52 Q54,61 44,52 Z" />
+    <!-- Two dark oval eyes -->
+    <path
+        android:fillColor="#152942"
+        android:pathData="M49,45 C50.5,45 51.3,46.3 51.3,47.8 C51.3,49.3 50.5,50.6 49,50.6 C47.5,50.6 46.7,49.3 46.7,47.8 C46.7,46.3 47.5,45 49,45 Z" />
+    <path
+        android:fillColor="#152942"
+        android:pathData="M59,45 C60.5,45 61.3,46.3 61.3,47.8 C61.3,49.3 60.5,50.6 59,50.6 C57.5,50.6 56.7,49.3 56.7,47.8 C56.7,46.3 57.5,45 59,45 Z" />
+</vector>

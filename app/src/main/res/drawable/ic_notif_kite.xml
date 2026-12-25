@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Small monochrome Kite silhouette for notification status bar -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M11,6 C7,4.5 2.5,7.2 3,10.2 L5.2,9.8 L4.7,11.8 C7.3,13.8 10,14 12,14 C14.5,14 18,13.2 20.5,10.5 C21.2,7.2 16.5,4.5 13,6 C12.4,4.8 11.6,4.8 11,6 Z" />
+    <path
+        android:pathData="M12,14 C12.8,16.5 10.2,18 14.5,19.5"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="1.4" />
+</vector>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <!-- Exclude sensitive local wellbeing data from automatic cloud backup (Section 15) -->
+    <exclude domain="database" path="momentum.db" />
+    <exclude domain="database" path="momentum.db-wal" />
+    <exclude domain="database" path="momentum.db-shm" />
+    <exclude domain="file" path="datastore/" />
+    <exclude domain="sharedpref" path="." />
+</full-backup-content>

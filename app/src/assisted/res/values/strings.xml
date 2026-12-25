@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_service_label">Momentum Pause Assistant</string>
+    <string name="a11y_service_description">Optional service that checks app-window transitions solely to recognize apps you selected and show your pause screen. It never reads screen text, passwords, media, or notifications. Unrelated app names are discarded immediately.</string>
+</resources>
