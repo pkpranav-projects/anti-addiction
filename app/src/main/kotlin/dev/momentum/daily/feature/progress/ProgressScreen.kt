@@ -1,6 +1,7 @@
 package dev.momentum.daily.feature.progress
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -89,23 +90,34 @@ fun ProgressScreen(
             }
         }
 
-        // Streak & calendar summary card
+        // Streak & calendar summary card (illustrated midnight-sky header!)
         if (prefs.showStreak) {
-            CalmCard {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    MetricStat("Current streak", "${dashboard.projection.currentStreak}")
-                    MetricStat("Best streak", "${dashboard.projection.bestStreak}")
-                    MetricStat("Active days", "${dashboard.projection.totalActiveDays}")
-                }
-                Spacer(Modifier.height(12.dp))
-                Text(
-                    "Grace days available: ${dashboard.projection.graceAvailable} · Used so far: ${dashboard.projection.totalProtectedDays}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = ext.secondaryInk,
-                )
-                if (dashboard.sevenDayStrip.isNotEmpty()) {
-                    Spacer(Modifier.height(12.dp))
-                    SevenDayStrip(dashboard.sevenDayStrip)
+            CalmCard(
+                contentPadding = PaddingValues(0.dp),
+                lipColor = if (ext.isDark) androidx.compose.ui.graphics.Color(0xFF0A162B) else androidx.compose.ui.graphics.Color(0xFF163268),
+                borderColor = androidx.compose.ui.graphics.Color(0xFF2B529E),
+                lipHeight = 4.dp,
+            ) {
+                androidx.compose.foundation.layout.Box(
+                    modifier = Modifier.fillMaxWidth().background(MomentumPalette.EveningSkyBrush),
+                ) {
+                    Column(modifier = Modifier.padding(20.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            MetricStatDark("Current streak", "${dashboard.projection.currentStreak}")
+                            MetricStatDark("Best streak", "${dashboard.projection.bestStreak}")
+                            MetricStatDark("Active days", "${dashboard.projection.totalActiveDays}")
+                        }
+                        Spacer(Modifier.height(10.dp))
+                        Text(
+                            "Grace days available: ${dashboard.projection.graceAvailable} · Used so far: ${dashboard.projection.totalProtectedDays}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.8f),
+                        )
+                        if (dashboard.sevenDayStrip.isNotEmpty()) {
+                            Spacer(Modifier.height(12.dp))
+                            SevenDayStrip(dashboard.sevenDayStrip, onDarkSurface = true)
+                        }
+                    }
                 }
             }
         }
@@ -313,9 +325,21 @@ private fun MetricStat(label: String, value: String) {
     Column {
         Text(
             text = value,
-            style = TabularNumberStyle.copy(fontSize = 24.sp, fontWeight = FontWeight.Bold),
+            style = TabularNumberStyle.copy(fontSize = 26.sp, fontWeight = FontWeight.ExtraBold),
             color = MaterialTheme.colorScheme.onSurface,
         )
         Text(label, style = MaterialTheme.typography.labelSmall, color = MomentumThemeAccess.colors.secondaryInk)
+    }
+}
+
+@Composable
+private fun MetricStatDark(label: String, value: String) {
+    Column {
+        Text(
+            text = value,
+            style = TabularNumberStyle.copy(fontSize = 28.sp, fontWeight = FontWeight.ExtraBold),
+            color = androidx.compose.ui.graphics.Color.White,
+        )
+        Text(label, style = MaterialTheme.typography.labelSmall, color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.78f))
     }
 }

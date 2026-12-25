@@ -10,6 +10,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -206,7 +208,12 @@ class MainActivity : ComponentActivity() {
                                 },
                             ) { innerPadding ->
                                 Box(modifier = Modifier.padding(innerPadding)) {
-                                    when (selectedTab) {
+                                    Crossfade(
+                                        targetState = selectedTab,
+                                        animationSpec = tween(durationMillis = if (prefs.reduceMotion) 0 else 220),
+                                        label = "tab_transition",
+                                    ) { tab ->
+                                    when (tab) {
                                         AppDestination.TODAY -> TodayScreen(
                                             dashboard = dashboard,
                                             prefs = prefs,
@@ -263,6 +270,7 @@ class MainActivity : ComponentActivity() {
                                             onMarkRewardEnjoyed = viewModel::markRewardEnjoyed,
                                             onReservePass = viewModel::reserveEntertainmentPass,
                                         )
+                                    }
                                     }
                                 }
                             }

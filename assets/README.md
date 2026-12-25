@@ -1,19 +1,15 @@
 # Kite Artwork & Visual Identity Notes
 
-**Companion name:** Kite (original tiny sky manta)  
-**Authorship:** Original programmatic Bézier vector paths authored in-project specifically for Momentum (no external images, third-party character assets, or AI-generated sheets).
+**Companion name:** Kite (original tiny sky manta)
 
-## Construction Rules
-- Broad rounded cobalt wing-fins (`#2457C5`) with soft highlight (`#5384E8`) and darker tail shade (`#1B4196`).
-- Small **asymmetrical notch on the left fin** for instant silhouette recognition at 36 dp.
-- Pale icy-blue crescent belly (`#DCE8FF`).
-- Two dark oval eyes (`#152942`) with subtle gleam; curved resting/proud variations per pose.
-- S-curve ribbon tail tipped by one warm-gold four-point star (`#FFBD55`).
-- Separate drawable layers: shadow, cloud/constellation, tail, tail star, left fin, right fin, body, belly, eyes, smile.
-
-## Asset Locations
-- Compose layered artwork & motion: `app/src/main/kotlin/dev/momentum/daily/core/design/artwork/KiteCompanion.kt`
-- Widget bitmap renderer (Android 17 `6 * W * H` memory-cap compliant): `app/src/main/kotlin/dev/momentum/daily/core/design/artwork/KiteBitmapRenderer.kt`
-- Adaptive launcher icons & monochrome icon: `app/src/main/res/drawable/ic_launcher_*.xml`, `app/src/main/res/mipmap-anydpi-v26/ic_launcher*.xml`
-- Notification status-bar icon: `app/src/main/res/drawable/ic_notif_kite.xml`
-- Character-free alternative: Supported globally via Settings (`Show Kite companion` off) and per widget instance (`Numeric only`).
+## Asset Sources & Process
+1. **Illustrated Sky Scenes (`app/src/main/res/drawable-nodpi/kite_scene_*.jpg`, 640×640, ~203 KB total):**
+   - Generated using the approved in-session image-generation tool (`gemini-nano-banana-3` via `image-generator` subagent) strictly from an original character brief (no external screenshots, competitor art, or user data).
+   - `kite_scene_win.jpg` (`41.0 KB`) served as the single style/character anchor for `kite_scene_morning.jpg` (`41.8 KB`), `kite_scene_evening.jpg` (`33.4 KB`), `kite_scene_grace.jpg` (`42.3 KB`), and `kite_scene_focus.jpg` (`44.9 KB`) to maintain consistent proportions, left-fin notch, icy belly, blush cheeks, eyes, ribbon tail, and gold four-point star.
+   - Resized with bicubic interpolation from 1024×1024 to 640×640 JPEG (Q88) in `drawable-nodpi/`; decoded inside `MomentumGlanceWidget.provideGlance` as `RGB_565` (capped strictly under `6 * W * H` bytes) with a baked bottom readability scrim.
+2. **Programmatic Layered Compose Vector (`KiteCompanion.kt`):**
+   - Original Bézier vector paths drawn live with separate wing-fins, asymmetrical left-fin notch, belly, rosy blush, blinking oval eyes, phase-delayed S-curve tail, glowing gold star, and ambient sparkles. Honors `LocalReduceMotion`.
+3. **Adaptive & Monochrome Launcher Icons (`res/drawable/ic_launcher_*.xml`):**
+   - Hand-authored Android VectorDrawables matching the same silhouette and palette.
+4. **Character-Free Alternative:**
+   - Global toggle (`Show Kite companion` off) and per-widget configuration (`Numeric only`).

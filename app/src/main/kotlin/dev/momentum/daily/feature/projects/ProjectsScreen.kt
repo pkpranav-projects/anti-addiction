@@ -126,6 +126,15 @@ fun ProjectsScreen(
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = ext.secondaryInk,
                                     )
+                                    if (pTasks.isNotEmpty()) {
+                                        Spacer(Modifier.height(8.dp))
+                                        LinearProgressIndicator(
+                                            progress = { done.toFloat() / pTasks.size.coerceAtLeast(1) },
+                                            color = dev.momentum.daily.core.design.theme.MomentumPalette.WarmGold,
+                                            trackColor = ext.subtleSurface,
+                                            modifier = Modifier.fillMaxWidth().height(8.dp),
+                                        )
+                                    }
                                 }
                                 Row {
                                     if (idx > 0) {

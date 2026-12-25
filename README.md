@@ -39,21 +39,20 @@ Captured from `emulator-5554` (Android 15 / API 35) using synthetic test data.
   <tr>
     <td align="center"><img src="docs/screenshots/onboarding-story1.png" width="180" alt="Onboarding Story 1"/><br/><sub><b>Story 1</b> — Five minutes</sub></td>
     <td align="center"><img src="docs/screenshots/onboarding-story4.png" width="180" alt="Onboarding Story 4"/><br/><sub><b>Story 4</b> — Small daily win</sub></td>
-    <td align="center"><img src="docs/screenshots/win-celebration.png" width="180" alt="Win celebration"/><br/><sub><b>Day 1 win</b> — Kite celebration</sub></td>
+    <td align="center"><img src="docs/screenshots/win-celebration.png" width="180" alt="Win celebration"/><br/><sub><b>Day 1 win</b> — Kite &amp; star confetti</sub></td>
     <td align="center"><img src="docs/screenshots/today-light.png" width="180" alt="Today light mode"/><br/><sub><b>Today</b> — Light mode</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/today-dark.png" width="180" alt="Today dark mode"/><br/><sub><b>Today</b> — Dark mode (cold restart)</sub></td>
-    <td align="center"><img src="docs/screenshots/focus.png" width="180" alt="Focus screen"/><br/><sub><b>Focus</b> — Presets & shared break</sub></td>
-    <td align="center"><img src="docs/screenshots/watch-to-build.png" width="180" alt="Watch-to-Build safety warning"/><br/><sub><b>Ideas</b> — Safe scheme validation</sub></td>
-    <td align="center"><img src="docs/screenshots/progress.png" width="180" alt="Progress screen"/><br/><sub><b>Progress</b> — Honest coverage & XP</sub></td>
+    <td align="center"><img src="docs/screenshots/today-dark.png" width="180" alt="Today dark mode"/><br/><sub><b>Today</b> — Dark mode</sub></td>
+    <td align="center"><img src="docs/screenshots/recovery-sheet.png" width="180" alt="Recovery break sheet"/><br/><sub><b>Recovery</b> — Twilight break sheet</sub></td>
+    <td align="center"><img src="docs/screenshots/focus.png" width="180" alt="Focus screen"/><br/><sub><b>Focus</b> — Steady glide &amp; presets</sub></td>
+    <td align="center"><img src="docs/screenshots/projects-dark.png" width="180" alt="Projects dark mode"/><br/><sub><b>Projects</b> — Dark mode &amp; progress</sub></td>
   </tr>
-</table>
-
-<table>
   <tr>
-    <td align="center"><img src="docs/screenshots/assisted-disclosure.png" width="210" alt="Assisted Accessibility disclosure"/><br/><sub><b>Assisted flavor</b> — Prominent disclosure</sub></td>
-    <td align="center"><img src="docs/screenshots/home-widget.png" width="210" alt="Live Jetpack Glance widget"/><br/><sub><b>Glance Widget</b> — Pinned on Android 15</sub></td>
+    <td align="center"><img src="docs/screenshots/progress.png" width="180" alt="Progress screen"/><br/><sub><b>Progress</b> — Honest coverage &amp; XP</sub></td>
+    <td align="center"><img src="docs/screenshots/watch-to-build.png" width="180" alt="Watch-to-Build safety warning"/><br/><sub><b>Ideas</b> — Safe scheme check (v0.1)</sub></td>
+    <td align="center"><img src="docs/screenshots/assisted-disclosure.png" width="180" alt="Assisted Accessibility disclosure"/><br/><sub><b>Assisted</b> — Disclosure (v0.1)</sub></td>
+    <td align="center"><img src="docs/screenshots/home-widget.png" width="180" alt="Live Jetpack Glance widget"/><br/><sub><b>Glance Widget</b> — Full-bleed on API 35</sub></td>
   </tr>
 </table>
 
@@ -61,13 +60,13 @@ Captured from `emulator-5554` (Android 15 / API 35) using synthetic test data.
 
 ## Downloads & Releases
 
-Grab built APKs and release notes from the **[Releases tab](https://github.com/pkpranav-projects/anti-addiction/releases)**.
+Grab built APKs and release notes from the **[Releases tab](https://github.com/pkpranav-projects/anti-addiction/releases)** (latest: **v0.2.0** pre-release).
 
 | Artifact | Flavor | Installable? | Purpose |
 |---|---|---|---|
-| `app-manual-debug.apk` (22.41 MB) | `manual` | Yes (debug-signed) | Offline Play-safe baseline — zero sensitive permissions |
-| `app-assisted-debug.apk` (22.44 MB) | `assisted` | Yes (debug-signed) | Adds opt-in Usage Insights & Accessibility Pause Assistant |
-| `app-manual-release-unsigned.apk` (2.67 MB) | `manual` | No (unsigned) | R8-minified, resource-shrunk release build validation |
+| `app-manual-debug.apk` (22.25 MB) | `manual` | Yes (debug-signed) | Offline Play-safe baseline — zero sensitive permissions |
+| `app-assisted-debug.apk` (22.29 MB) | `assisted` | Yes (debug-signed) | Adds opt-in Usage Insights & Accessibility Pause Assistant |
+| `app-manual-release-unsigned.apk` (2.88 MB) | `manual` | No (unsigned) | R8-minified, resource-shrunk release build validation |
 
 > **Pre-release notice:** Release APKs are not signed with production keys. No Google Play approval is claimed for the `assisted` flavor (which requires Play Console Sensitive Permissions declaration, demo video, and manual review).
 
@@ -77,8 +76,8 @@ Grab built APKs and release notes from the **[Releases tab](https://github.com/p
 
 - **First 90 seconds onboarding** — Splash API into 4 swipeable story screens (`Practice` mode grants zero streak/XP), optional personal setup, fast Skip path, and one real first-day save.
 - **Trustworthy daily streaks** — One unified streak across task output, offline confirmation, `≥ 2 min` focus, `≥ 2 min` or concrete accessible recovery, and applied learning. Uses `ZoneId`-safe day boundaries (DST-aware, never assumes 86,400 s), monotonic `earningDaySeq` for deferred time-zone changes, 1 free grace credit (replenishes after 7 distinct earned days post-use), undo/recomputation, and single atomic Room transactions.
-- **Home-screen widgets (Jetpack Glance 1.2.0)** — Resizable `Compact` (2×2), `Wide` (4×2), and `Large` (4×3/4×4) layouts with per-instance configuration (`Kite` vs numeric-only, show/hide private details), 10 priority states, launcher pin request, and in-memory downsampled bitmaps sized within Android 17's `6 * W * H` `RemoteViews` memory cap.
-- **Original Kite companion & motion** — Layered articulated Compose Canvas sky manta (broad curved cobalt wing-fins, asymmetrical left-fin notch, pale crescent belly, dark oval eyes, ribbon tail, warm-gold 4-point star), adaptive & monochrome launcher icons, Reduce Motion static fallbacks, and once-only win celebration.
+- **Home-screen widgets (Jetpack Glance 1.2.0)** — Full-bleed edge-to-edge illustrated sky-scene artwork across resizable `Compact` (2×2), `Wide` (4×2), and `Large` (4×3/4×4) layouts with baked readability scrim, per-instance configuration (`Kite` vs numeric-only, show/hide private details), 10 priority states, launcher pin request, and `RGB_565` in-memory downsampled bitmaps decoded outside `provideContent` within Android 17's `6 * W * H` `RemoteViews` memory cap.
+- **Original Kite companion, illustrated scenes & tactile motion** — Five cohesive sky-manta scene illustrations (`win`, `morning`, `evening`, `grace`, `focus`; 203 KB total in `drawable-nodpi`), tactile 3D bottom-lipped cards and buttons with spring press physics & haptics, 18-star confetti win celebration with spring overshoot counter and `+XP` badge, connected gold constellation 7-day strip, staggered entrance motion, tab crossfades, animated Canvas Kite (rosy cheeks, periodic blinks, S-curve tail sway, ambient sparkles), adaptive & monochrome launcher icons, and full Reduce Motion static fallbacks.
 - **Projects & Watch-to-Build** — 8 finite starter paths (Android study app, AI, defensive cybersecurity, speaking, drawing, writing, fitness, product launch) plus custom goals, milestones, private offline completions, and an `ACTION_SEND` share receiver that validates URL schemes/lengths and never fetches links automatically.
 - **Focus & shared breaks** — `2, 5, 10, 15, 25, 40, 60 min` or custom sessions anchored to monotonic `elapsedRealtime` + `bootId`, pause/resume/partial stop, plus a manual 5-minute shared break flow (`3 min + 2 min = 5 min`).
 - **Session state machine (`SessionReducer`)** — Pure Kotlin serialized reducer with cross-app shared budgets, 90 s departure grace, single 2-min extension, owner override, rapid-return / multi-app hopping escalation heuristics, 10-min prompt quiet period, split-screen ambiguity fail-open, and immediate teardown on revocation/screen off.
@@ -157,11 +156,11 @@ Pin the widget from **Settings → Home-screen widget → Pin widget to home scr
 
 ## Verification Status & Known Gaps
 
-Verified on `2026-12-25`:
+Verified on `2026-12-25` (**v0.2.0**):
 - `:core-domain:test` — **30 / 30 passed** (includes 500-step `SessionReducer` fuzz invariant test).
 - `:app:testManualDebugUnitTest` — **3 / 3 passed** (Robolectric SDK 35: A04/A06, A10/A11, A30/A31).
-- `:app:lintManualDebug` — **0 errors**; `app-manual-release-unsigned.apk` (2.67 MB) R8-minified with `lintVitalManualRelease` passing.
-- Live Android 15 (API 35) emulator QA — verified onboarding, Day 1 save & win celebration, Today light/dark & cold-restart persistence, Recovery sheet, Watch-to-Build `javascript:alert(1)` warning, Focus/Progress UI, `assisted` prominent disclosure modal, real Pixel Launcher widget pin/render, and widget tap launch back into Today.
+- `:app:lintManualDebug` — **0 errors**; `app-manual-release-unsigned.apk` (2.88 MB) R8-minified with `lintVitalManualRelease` passing.
+- Live Android 15 (API 35) emulator QA — verified v0.2.0 illustrated Story 1 & Story 4, Day 1 save & star-confetti Win Celebration, Today light & dark modes, twilight Recovery sheet, Focus `Steady glide` banner, Projects dark mode gold progress bar, midnight-sky Progress card, real Pixel Launcher pin preview & rounded full-bleed Glance widget (`1 day · ★ Done today`), and widget tap launch into Momentum. (`Watch-to-Build` warning and `assisted` prominent disclosure screenshots were captured in `v0.1.0` and remain unchanged.)
 
 Pending external/hardware verification:
 - Physical **Nothing Phone (3a)** testing, second-launcher grid/resize checks, TalkBack audio walkthrough, and 200% font scale sweep.

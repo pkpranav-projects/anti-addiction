@@ -12,21 +12,15 @@ import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.momentum.daily.core.design.theme.LocalReduceMotion
 import dev.momentum.daily.core.design.theme.MomentumPalette
 import dev.momentum.domain.widget.WidgetStateKind
+import kotlinx.coroutines.delay
 import kotlin.math.cos
 import kotlin.math.sin
 
-/**
- * All poses for Kite, the original tiny sky manta (Section 07).
- * Distinct construction: broad rounded cobalt wings, small asymmetrical notch on the
- * LEFT wing-fin, pale icy-blue crescent underside, two dark oval eyes, ribbon tail tipped
- * by one warm-gold four-point star.
- */
 enum class KitePose {
     NEUTRAL,
     CURIOUS,
@@ -54,31 +48,32 @@ fun WidgetStateKind.toKitePose(): KitePose = when (this) {
 }
 
 /**
- * Articulated, layered Jetpack Compose drawing of Kite.
- * Animates fins, tail, and star separately (never stretches a bitmap).
- * Respects [LocalReduceMotion] strictly.
+ * Expressive, articulated Jetpack Compose drawing of Kite the sky manta.
+ * Features gentle bobbing, wing breathing, delayed ribbon-tail sway, rosy cheeks,
+ * periodic eye blinks, twinkling ambient stars, and soft sunlit highlights.
+ * Strictly honors [LocalReduceMotion].
  */
 @Composable
 fun KiteCompanion(
     pose: KitePose,
     modifier: Modifier = Modifier,
-    size: Dp = 108.dp,
+    size: Dp = 116.dp,
     finLiftOverride: Float = 0f,
     tailSwayOverride: Float = 0f,
     bankAngleOverride: Float = 0f,
     starScaleOverride: Float = 1f,
     showStar: Boolean = true,
+    showAmbientSparkles: Boolean = false,
 ) {
     val reduceMotion = LocalReduceMotion.current
 
-    // Gentle, non-distracting ambient hover only when motion is enabled
     val infiniteTransition = rememberInfiniteTransition(label = "kite_ambient")
-    val gentleFloat by if (!reduceMotion && pose != KitePose.RESTING && pose != KitePose.GRACE_CLOUD) {
+    val gentleFloat by if (!reduceMotion && pose != KitePose.RESTING) {
         infiniteTransition.animateFloat(
             initialValue = -1f,
             targetValue = 1f,
             animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 2800, easing = FastOutSlowInEasing),
+                animation = tween(durationMillis = 2400, easing = FastOutSlowInEasing),
                 repeatMode = RepeatMode.Reverse,
             ),
             label = "kite_float",
@@ -87,26 +82,69 @@ fun KiteCompanion(
         rememberUpdatedState(0f)
     }
 
+    val delayedTailWave by if (!reduceMotion && pose != KitePose.RESTING) {
+        infiniteTransition.animateFloat(
+            initialValue = -1f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 1900, delayMillis = 240, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse,
+            ),
+            label = "kite_tail_wave",
+        )
+    } else {
+        rememberUpdatedState(0f)
+    }
+
+    val twinkle by if (!reduceMotion && (showAmbientSparkles || pose == KitePose.PROUD || pose == KitePose.MILESTONE)) {
+        infiniteTransition.animateFloat(
+            initialValue = 0.45f,
+            targetValue = 1.0f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 1500, easing = LinearEasing),
+                repeatMode = RepeatMode.Reverse,
+            ),
+            label = "kite_twinkle",
+        )
+    } else {
+        rememberUpdatedState(0.85f)
+    }
+
+    // Natural occasional eye blink when awake
+    var blinking by remember { mutableStateOf(false) }
+    LaunchedEffect(reduceMotion, pose) {
+        if (!reduceMotion && pose in setOf(KitePose.NEUTRAL, KitePose.CURIOUS, KitePose.CONCENTRATED, KitePose.WELCOMING, KitePose.PEEKING)) {
+            while (true) {
+                delay(3800)
+                blinking = true
+                delay(135)
+                blinking = false
+            }
+        } else {
+            blinking = false
+        }
+    }
+
     val finAngle = when (pose) {
-        KitePose.PROUD -> -8f
-        KitePose.MILESTONE -> -12f
+        KitePose.PROUD -> -9f
+        KitePose.MILESTONE -> -13f
         KitePose.RESTING -> 6f
         KitePose.CURIOUS -> -3f
-        KitePose.WELCOMING -> -5f
+        KitePose.WELCOMING -> -6f
         else -> 0f
-    } + finLiftOverride * -16f + gentleFloat * 4f
+    } + finLiftOverride * -18f + gentleFloat * 6f
 
     val bodyTilt = when (pose) {
         KitePose.CURIOUS -> -6f
-        KitePose.WELCOMING -> -4f
+        KitePose.WELCOMING -> -5f
         KitePose.PROUD -> -3f
         KitePose.CONCENTRATED -> 2f
         KitePose.PEEKING -> -8f
         else -> 0f
-    } + bankAngleOverride
+    } + bankAngleOverride + gentleFloat * 1.5f
 
-    val tailSway = tailSwayOverride + gentleFloat * 5f
-    val verticalOffsetFactor = gentleFloat * 0.025f
+    val tailSway = tailSwayOverride + delayedTailWave * 7f
+    val verticalOffsetFactor = gentleFloat * 0.032f
 
     Canvas(modifier = modifier.size(size)) {
         val w = this.size.width
@@ -115,7 +153,7 @@ fun KiteCompanion(
 
         drawKiteArtwork(
             cx = w / 2f,
-            cy = h * 0.46f + h * verticalOffsetFactor,
+            cy = h * 0.45f + h * verticalOffsetFactor,
             scale = s,
             pose = pose,
             finAngleDeg = finAngle,
@@ -123,14 +161,12 @@ fun KiteCompanion(
             tailSway = tailSway,
             starScale = starScaleOverride,
             showStar = showStar,
+            isBlinking = blinking,
+            sparkleAlpha = if (showAmbientSparkles || pose == KitePose.PROUD || pose == KitePose.MILESTONE) twinkle else 0f,
         )
     }
 }
 
-/**
- * Shared pure drawing routine so in-app Compose and Glance bitmap output share
- * identical proportions, notch geometry, eyes, and four-point star.
- */
 fun DrawScope.drawKiteArtwork(
     cx: Float,
     cy: Float,
@@ -141,203 +177,216 @@ fun DrawScope.drawKiteArtwork(
     tailSway: Float = 0f,
     starScale: Float = 1f,
     showStar: Boolean = true,
+    isBlinking: Boolean = false,
+    sparkleAlpha: Float = 0f,
 ) {
-    // Layer 1: Soft shadow underneath
+    // Soft grounded shadow underneath
     drawOval(
-        color = Color(0xFF152942).copy(alpha = 0.09f),
-        topLeft = Offset(cx - 28f * scale, cy + 36f * scale),
+        color = Color(0xFF142742).copy(alpha = 0.12f),
+        topLeft = Offset(cx - 28f * scale, cy + 38f * scale),
         size = Size(56f * scale, 10f * scale),
     )
 
-    // Layer 2: Optional soft protective cloud behind Kite
+    // Back clouds for grace/welcoming
     if (pose == KitePose.GRACE_CLOUD || pose == KitePose.WELCOMING) {
         drawCloud(
             center = Offset(cx, cy + 16f * scale),
-            scale = scale * if (pose == KitePose.GRACE_CLOUD) 1.05f else 0.85f,
-            color = MomentumPalette.KiteCloud,
+            scale = scale * if (pose == KitePose.GRACE_CLOUD) 1.08f else 0.88f,
+            color = MomentumPalette.KiteCloud.copy(alpha = 0.92f),
         )
     }
 
-    // Layer 3: Milestone subtle constellation dots behind Kite
-    if (pose == KitePose.MILESTONE) {
+    // Twinkling ambient sparkles around Kite
+    if (sparkleAlpha > 0.05f || pose == KitePose.MILESTONE) {
+        val alpha = if (pose == KitePose.MILESTONE) maxOf(sparkleAlpha, 0.85f) else sparkleAlpha
         val pts = listOf(
-            Offset(cx - 38f * scale, cy - 26f * scale),
-            Offset(cx - 18f * scale, cy - 42f * scale),
-            Offset(cx + 22f * scale, cy - 40f * scale),
-            Offset(cx + 42f * scale, cy - 20f * scale),
+            Offset(cx - 42f * scale, cy - 28f * scale) to 5.2f,
+            Offset(cx + 42f * scale, cy - 22f * scale) to 4.4f,
+            Offset(cx - 26f * scale, cy - 42f * scale) to 3.4f,
+            Offset(cx + 22f * scale, cy - 38f * scale) to 5.8f,
         )
-        for (i in 0 until pts.size - 1) {
-            drawLine(
-                color = MomentumPalette.WarmGold.copy(alpha = 0.5f),
-                start = pts[i],
-                end = pts[i + 1],
-                strokeWidth = 1.6f * scale,
-            )
+        if (pose == KitePose.MILESTONE) {
+            for (i in 0 until pts.size - 1) {
+                drawLine(
+                    color = MomentumPalette.WarmGold.copy(alpha = 0.55f),
+                    start = pts[i].first,
+                    end = pts[i + 1].first,
+                    strokeWidth = 1.6f * scale,
+                )
+            }
         }
-        pts.forEachIndexed { idx, pt ->
-            drawFourPointStar(pt, (if (idx % 2 == 0) 5.5f else 4f) * scale, MomentumPalette.WarmGold)
+        pts.forEachIndexed { idx, (pt, r) ->
+            val twinkleR = r * scale * (0.75f + 0.3f * ((idx % 2) * 0.5f + alpha * 0.5f))
+            drawFourPointStar(pt, twinkleR, MomentumPalette.WarmGold.copy(alpha = alpha))
         }
     }
 
-    // Rotate body assembly
+    val wingBrush = Brush.verticalGradient(
+        colors = listOf(Color(0xFF3E77F0), MomentumPalette.KiteCobalt, MomentumPalette.KiteCobaltDark),
+        startY = cy - 24f * scale,
+        endY = cy + 20f * scale,
+    )
+
     rotate(degrees = bodyTiltDeg, pivot = Offset(cx, cy)) {
-        // Layer 4: Ribbon tail (phase-delayed S-curve)
+        // Phase-delayed S-curve ribbon tail
         val tailPath = Path().apply {
-            moveTo(cx, cy + 18f * scale)
+            moveTo(cx, cy + 17f * scale)
             cubicTo(
-                cx + (4f + tailSway * 0.6f) * scale, cy + 30f * scale,
+                cx + (4f + tailSway * 0.55f) * scale, cy + 29f * scale,
                 cx - (10f - tailSway) * scale, cy + 36f * scale,
-                cx + (12f + tailSway * 1.1f) * scale, cy + 44f * scale,
+                cx + (13f + tailSway * 1.15f) * scale, cy + 44f * scale,
             )
         }
         drawPath(
             path = tailPath,
             color = MomentumPalette.KiteCobaltDark,
-            style = Stroke(width = 4.6f * scale, cap = StrokeCap.Round),
+            style = Stroke(width = 5.2f * scale, cap = StrokeCap.Round),
         )
 
-        // Tail tip warm-gold 4-point star
         if (showStar) {
             val starCenter = Offset(
-                cx + (14f + tailSway * 1.15f) * scale,
+                cx + (15f + tailSway * 1.18f) * scale,
                 cy + 44f * scale,
+            )
+            // Warm glow halo behind tail star
+            drawCircle(
+                color = MomentumPalette.WarmGold.copy(alpha = 0.32f),
+                radius = 12f * scale * starScale,
+                center = starCenter,
             )
             drawFourPointStar(
                 center = starCenter,
-                outerRadius = 7.2f * scale * starScale,
+                outerRadius = 7.8f * scale * starScale,
                 color = MomentumPalette.WarmGold,
+            )
+            drawFourPointStar(
+                center = starCenter,
+                outerRadius = 4.2f * scale * starScale,
+                color = MomentumPalette.WarmGoldSoft,
             )
         }
 
-        // Layer 5: Left wing-fin WITH signature asymmetrical notch!
+        // Left wing-fin WITH signature asymmetrical notch
         rotate(degrees = -finAngleDeg, pivot = Offset(cx - 10f * scale, cy)) {
             val leftFin = Path().apply {
                 moveTo(cx - 4f * scale, cy - 16f * scale)
                 cubicTo(
-                    cx - 26f * scale, cy - 22f * scale,
-                    cx - 50f * scale, cy - 10f * scale,
-                    cx - 48f * scale, cy + 2f * scale,
+                    cx - 26f * scale, cy - 23f * scale,
+                    cx - 52f * scale, cy - 10f * scale,
+                    cx - 49f * scale, cy + 2f * scale,
                 )
                 // Signature asymmetrical notch on left fin edge
                 lineTo(cx - 39f * scale, cy + 1f * scale)
-                lineTo(cx - 41f * scale, cy + 8f * scale)
+                lineTo(cx - 42f * scale, cy + 9f * scale)
                 cubicTo(
-                    cx - 28f * scale, cy + 16f * scale,
-                    cx - 14f * scale, cy + 18f * scale,
+                    cx - 28f * scale, cy + 17f * scale,
+                    cx - 14f * scale, cy + 19f * scale,
                     cx - 2f * scale, cy + 18f * scale,
                 )
                 close()
             }
-            drawPath(leftFin, color = MomentumPalette.KiteCobalt)
-            // Soft upper highlight
+            drawPath(leftFin, brush = wingBrush)
             val leftHighlight = Path().apply {
                 moveTo(cx - 8f * scale, cy - 13f * scale)
-                quadraticTo(
-                    cx - 30f * scale, cy - 16f * scale,
-                    cx - 43f * scale, cy - 3f * scale,
-                )
+                quadraticTo(cx - 30f * scale, cy - 17f * scale, cx - 44f * scale, cy - 3f * scale)
             }
             drawPath(
                 leftHighlight,
-                color = MomentumPalette.KiteCobaltLight.copy(alpha = 0.55f),
+                color = Color.White.copy(alpha = 0.36f),
                 style = Stroke(width = 3.2f * scale, cap = StrokeCap.Round),
             )
         }
 
-        // Layer 6: Right wing-fin (smooth rounded curve, no notch)
+        // Right wing-fin (smooth rounded curve)
         rotate(degrees = finAngleDeg, pivot = Offset(cx + 10f * scale, cy)) {
             val rightFin = Path().apply {
                 moveTo(cx + 4f * scale, cy - 16f * scale)
                 cubicTo(
-                    cx + 26f * scale, cy - 22f * scale,
-                    cx + 50f * scale, cy - 10f * scale,
-                    cx + 47f * scale, cy + 4f * scale,
+                    cx + 26f * scale, cy - 23f * scale,
+                    cx + 52f * scale, cy - 10f * scale,
+                    cx + 48f * scale, cy + 4f * scale,
                 )
                 cubicTo(
-                    cx + 34f * scale, cy + 16f * scale,
-                    cx + 15f * scale, cy + 18f * scale,
+                    cx + 34f * scale, cy + 17f * scale,
+                    cx + 15f * scale, cy + 19f * scale,
                     cx + 2f * scale, cy + 18f * scale,
                 )
                 close()
             }
-            drawPath(rightFin, color = MomentumPalette.KiteCobalt)
+            drawPath(rightFin, brush = wingBrush)
             val rightHighlight = Path().apply {
                 moveTo(cx + 8f * scale, cy - 13f * scale)
-                quadraticTo(
-                    cx + 30f * scale, cy - 16f * scale,
-                    cx + 42f * scale, cy - 2f * scale,
-                )
+                quadraticTo(cx + 30f * scale, cy - 17f * scale, cx + 43f * scale, cy - 2f * scale)
             }
             drawPath(
                 rightHighlight,
-                color = MomentumPalette.KiteCobaltLight.copy(alpha = 0.55f),
+                color = Color.White.copy(alpha = 0.36f),
                 style = Stroke(width = 3.2f * scale, cap = StrokeCap.Round),
             )
         }
 
-        // Layer 7: Central rounded manta body & crown
+        // Central rounded body with sunlit crown
         drawOval(
-            color = MomentumPalette.KiteCobalt,
-            topLeft = Offset(cx - 24f * scale, cy - 22f * scale),
-            size = Size(48f * scale, 42f * scale),
-        )
-        // Subtle darker shading near lower rim for two-tone vector feel
-        drawArc(
-            color = MomentumPalette.KiteCobaltDark.copy(alpha = 0.25f),
-            startAngle = 15f,
-            sweepAngle = 150f,
-            useCenter = false,
-            topLeft = Offset(cx - 22f * scale, cy - 18f * scale),
-            size = Size(44f * scale, 36f * scale),
-            style = Stroke(width = 3f * scale, cap = StrokeCap.Round),
+            brush = wingBrush,
+            topLeft = Offset(cx - 25f * scale, cy - 23f * scale),
+            size = Size(50f * scale, 43f * scale),
         )
 
-        // Layer 8: Pale icy-blue crescent belly underside
+        // Pale icy-blue crescent belly underside
         val belly = Path().apply {
-            moveTo(cx - 17f * scale, cy + 4f * scale)
-            quadraticTo(cx, cy - 6f * scale, cx + 17f * scale, cy + 4f * scale)
-            quadraticTo(cx, cy + 20f * scale, cx - 17f * scale, cy + 4f * scale)
+            moveTo(cx - 18f * scale, cy + 4f * scale)
+            quadraticTo(cx, cy - 5f * scale, cx + 18f * scale, cy + 4f * scale)
+            quadraticTo(cx, cy + 21f * scale, cx - 18f * scale, cy + 4f * scale)
             close()
         }
         drawPath(belly, color = MomentumPalette.KiteBelly)
 
-        // Layer 9: Expressive dark oval eyes (consistent spacing across every pose)
-        val eyeY = cy - 4f * scale
-        val leftEyeX = cx - 9f * scale
-        val rightEyeX = cx + 9f * scale
+        // Subtle rosy cheek blush for warmth & personality
+        drawOval(
+            color = MomentumPalette.KiteBlush.copy(alpha = 0.58f),
+            topLeft = Offset(cx - 18f * scale, cy + 2f * scale),
+            size = Size(7f * scale, 4f * scale),
+        )
+        drawOval(
+            color = MomentumPalette.KiteBlush.copy(alpha = 0.58f),
+            topLeft = Offset(cx + 11f * scale, cy + 2f * scale),
+            size = Size(7f * scale, 4f * scale),
+        )
 
-        when (pose) {
-            KitePose.RESTING -> {
-                // Soft closed crescent eyes
+        // Expressive eyes
+        val eyeY = cy - 6f * scale
+        val leftEyeX = cx - 9.5f * scale
+        val rightEyeX = cx + 9.5f * scale
+
+        when {
+            pose == KitePose.RESTING || isBlinking -> {
                 val leftArc = Path().apply {
-                    moveTo(leftEyeX - 4f * scale, eyeY)
-                    quadraticTo(leftEyeX, eyeY + 4f * scale, leftEyeX + 4f * scale, eyeY)
+                    moveTo(leftEyeX - 4.2f * scale, eyeY)
+                    quadraticTo(leftEyeX, eyeY + 4f * scale, leftEyeX + 4.2f * scale, eyeY)
                 }
                 val rightArc = Path().apply {
-                    moveTo(rightEyeX - 4f * scale, eyeY)
-                    quadraticTo(rightEyeX, eyeY + 4f * scale, rightEyeX + 4f * scale, eyeY)
-                }
-                drawPath(leftArc, MomentumPalette.KiteEye, style = Stroke(2.6f * scale, cap = StrokeCap.Round))
-                drawPath(rightArc, MomentumPalette.KiteEye, style = Stroke(2.6f * scale, cap = StrokeCap.Round))
-            }
-            KitePose.PROUD, KitePose.MILESTONE -> {
-                // Happy upturned arches
-                val leftArc = Path().apply {
-                    moveTo(leftEyeX - 4.2f * scale, eyeY + 2f * scale)
-                    quadraticTo(leftEyeX, eyeY - 4f * scale, leftEyeX + 4.2f * scale, eyeY + 2f * scale)
-                }
-                val rightArc = Path().apply {
-                    moveTo(rightEyeX - 4.2f * scale, eyeY + 2f * scale)
-                    quadraticTo(rightEyeX, eyeY - 4f * scale, rightEyeX + 4.2f * scale, eyeY + 2f * scale)
+                    moveTo(rightEyeX - 4.2f * scale, eyeY)
+                    quadraticTo(rightEyeX, eyeY + 4f * scale, rightEyeX + 4.2f * scale, eyeY)
                 }
                 drawPath(leftArc, MomentumPalette.KiteEye, style = Stroke(2.8f * scale, cap = StrokeCap.Round))
                 drawPath(rightArc, MomentumPalette.KiteEye, style = Stroke(2.8f * scale, cap = StrokeCap.Round))
             }
+            pose == KitePose.PROUD || pose == KitePose.MILESTONE -> {
+                val leftArc = Path().apply {
+                    moveTo(leftEyeX - 4.5f * scale, eyeY + 2f * scale)
+                    quadraticTo(leftEyeX, eyeY - 4.8f * scale, leftEyeX + 4.5f * scale, eyeY + 2f * scale)
+                }
+                val rightArc = Path().apply {
+                    moveTo(rightEyeX - 4.5f * scale, eyeY + 2f * scale)
+                    quadraticTo(rightEyeX, eyeY - 4.8f * scale, rightEyeX + 4.5f * scale, eyeY + 2f * scale)
+                }
+                drawPath(leftArc, MomentumPalette.KiteEye, style = Stroke(3.0f * scale, cap = StrokeCap.Round))
+                drawPath(rightArc, MomentumPalette.KiteEye, style = Stroke(3.0f * scale, cap = StrokeCap.Round))
+            }
             else -> {
-                // Classic friendly dark oval eyes with subtle gleam
                 val eyeShiftX = if (pose == KitePose.CURIOUS) 1.5f * scale else 0f
-                val eyeW = 6.2f * scale
-                val eyeH = if (pose == KitePose.CONCENTRATED) 6.5f * scale else 8.2f * scale
+                val eyeW = 6.6f * scale
+                val eyeH = if (pose == KitePose.CONCENTRATED) 6.8f * scale else 8.8f * scale
                 drawOval(
                     color = MomentumPalette.KiteEye,
                     topLeft = Offset(leftEyeX - eyeW / 2f + eyeShiftX, eyeY - eyeH / 2f),
@@ -348,49 +397,38 @@ fun DrawScope.drawKiteArtwork(
                     topLeft = Offset(rightEyeX - eyeW / 2f + eyeShiftX, eyeY - eyeH / 2f),
                     size = Size(eyeW, eyeH),
                 )
-                // Tiny calm glint
-                drawCircle(
-                    color = Color.White,
-                    radius = 1.5f * scale,
-                    center = Offset(leftEyeX - 1f * scale + eyeShiftX, eyeY - 1.5f * scale),
-                )
-                drawCircle(
-                    color = Color.White,
-                    radius = 1.5f * scale,
-                    center = Offset(rightEyeX - 1f * scale + eyeShiftX, eyeY - 1.5f * scale),
-                )
+                // Bright expressive sparkle gleam
+                drawCircle(Color.White, 1.8f * scale, Offset(leftEyeX - 1.2f * scale + eyeShiftX, eyeY - 1.8f * scale))
+                drawCircle(Color.White, 1.8f * scale, Offset(rightEyeX - 1.2f * scale + eyeShiftX, eyeY - 1.8f * scale))
+                drawCircle(Color.White.copy(alpha = 0.7f), 0.9f * scale, Offset(leftEyeX + 1.1f * scale + eyeShiftX, eyeY + 1.6f * scale))
+                drawCircle(Color.White.copy(alpha = 0.7f), 0.9f * scale, Offset(rightEyeX + 1.1f * scale + eyeShiftX, eyeY + 1.6f * scale))
             }
         }
 
-        // Layer 10: Subtle calm smile on proud / welcoming / neutral
-        if (pose in setOf(KitePose.PROUD, KitePose.MILESTONE, KitePose.WELCOMING, KitePose.NEUTRAL, KitePose.CURIOUS)) {
+        // Gentle smile
+        if (pose in setOf(KitePose.PROUD, KitePose.MILESTONE, KitePose.WELCOMING, KitePose.NEUTRAL, KitePose.CURIOUS, KitePose.PEEKING)) {
             val smile = Path().apply {
-                moveTo(cx - 4.2f * scale, cy + 5.5f * scale)
-                quadraticTo(cx, cy + (if (pose == KitePose.PROUD || pose == KitePose.MILESTONE) 9.8f else 8.2f) * scale, cx + 4.2f * scale, cy + 5.5f * scale)
+                moveTo(cx - 4.5f * scale, cy + 5.2f * scale)
+                quadraticTo(
+                    cx,
+                    cy + (if (pose == KitePose.PROUD || pose == KitePose.MILESTONE) 10.6f else 8.6f) * scale,
+                    cx + 4.5f * scale,
+                    cy + 5.2f * scale,
+                )
             }
-            drawPath(
-                smile,
-                color = MomentumPalette.KiteEye,
-                style = Stroke(width = 2f * scale, cap = StrokeCap.Round),
-            )
+            drawPath(smile, color = MomentumPalette.KiteEye, style = Stroke(width = 2.2f * scale, cap = StrokeCap.Round))
         }
 
-        // Optional soft star held near wing for evening quiet pose
         if (pose == KitePose.EVENING_STAR) {
-            drawFourPointStar(
-                center = Offset(cx + 28f * scale, cy + 16f * scale),
-                outerRadius = 8f * scale,
-                color = MomentumPalette.WarmGold,
-            )
+            drawFourPointStar(Offset(cx + 29f * scale, cy + 16f * scale), 8.5f * scale, MomentumPalette.WarmGold)
         }
     }
 
-    // Small foreground cloud puff for peeking pose
     if (pose == KitePose.PEEKING) {
         drawCloud(
             center = Offset(cx, cy + 28f * scale),
-            scale = scale * 0.9f,
-            color = MomentumPalette.KiteCloud,
+            scale = scale * 0.92f,
+            color = MomentumPalette.KiteCloud.copy(alpha = 0.96f),
         )
     }
 }

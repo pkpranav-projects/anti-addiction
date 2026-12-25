@@ -2,7 +2,11 @@ package dev.momentum.daily.widget
 
 import android.content.Context
 import android.content.Intent
-import android.graphics.Bitmap
+import android.graphics.*
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.scale
+import android.os.Build
+import android.view.WindowManager
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.DpSize
@@ -19,8 +23,7 @@ import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import dev.momentum.daily.MainActivity
 import dev.momentum.daily.MomentumApp
-import dev.momentum.daily.core.design.artwork.KiteBitmapRenderer
-import dev.momentum.daily.core.design.artwork.toKitePose
+import dev.momentum.daily.R
 import dev.momentum.daily.core.platform.reminders.ReminderCoordinator
 import dev.momentum.domain.streak.DayStatus
 import dev.momentum.domain.widget.WidgetSnapshot
@@ -31,15 +34,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * Resizable Jetpack Glance AppWidget for Momentum (Section 06).
+ * High-craft, full-bleed illustrated Jetpack Glance AppWidget for Momentum.
  *
- * - Three SizeMode.Responsive breakpoints: Compact (~2x2), Wide (~4x2), Large (~4x3/4x4).
- * - Renders Kite pose Bitmap ONCE inside `provideGlance` outside `provideContent`,
- *   strictly bounded within Android 17's `6 * W * H` RemoteViews bitmap memory cap.
- * - Reads directly from Room via `MomentumRepository.buildWidgetSnapshot(appWidgetId)`
- *   (single source of truth; zero duplicated streak counters!).
- * - All tap intents are explicit and launch MainActivity with validated route hints only;
- *   never mint rewards directly from a broadcast or intent.
+ * - Uses cohesive illustrated Kite sky scenes (morning, golden win, twilight evening,
+ *   serene grace cloud, high-altitude focus glide) rendered full-bleed edge-to-edge.
+ * - Downsamples strictly inside `provideGlance` (outside `provideContent`) in RGB_565
+ *   within Android 17's `6 * W * H` RemoteViews bitmap memory cap, baking in a smooth
+ *   bottom readability scrim so bold white/gold typography always passes contrast.
+ * - Single source of truth via Room (`MomentumRepository.buildWidgetSnapshot`).
  */
 class MomentumGlanceWidget : GlanceAppWidget() {
 
@@ -76,17 +78,10 @@ class MomentumGlanceWidget : GlanceAppWidget() {
             revision = 0L,
         )
 
-        // Decode Kite bitmap ONCE outside provideContent (deduplicated across Responsive sizes!)
-        val kiteBitmap: Bitmap? = if (snapshot.visualStyle == WidgetVisualStyle.KITE_COMPANION) {
+        // Decode full-bleed illustrated scene bitmap ONCE outside provideContent (RGB_565 keeps IPC lean!)
+        val bgBitmap: Bitmap? = if (snapshot.visualStyle == WidgetVisualStyle.KITE_COMPANION) {
             withContext(Dispatchers.IO) {
-                runCatching {
-                    KiteBitmapRenderer.renderPoseBitmap(
-                        context = context,
-                        pose = snapshot.stateKind.toKitePose(),
-                        targetSizeDp = 84,
-                        distinctImageCount = 1,
-                    )
-                }.getOrNull()
+                runCatching { decodeSceneWithScrim(context, snapshot.stateKind) }.getOrNull()
             }
         } else {
             null
@@ -98,267 +93,325 @@ class MomentumGlanceWidget : GlanceAppWidget() {
                 WidgetSurface(
                     context = context,
                     snapshot = snapshot,
-                    kiteBitmap = kiteBitmap,
+                    bgBitmap = bgBitmap,
                     size = size,
                 )
             }
         }
     }
 
+    private fun sceneResFor(kind: WidgetStateKind): Int = when (kind) {
+        WidgetStateKind.EARNED_TODAY, WidgetStateKind.MILESTONE_ACHIEVED -> R.drawable.kite_scene_win
+        WidgetStateKind.ACTIVE_SESSION -> R.drawable.kite_scene_focus
+        WidgetStateKind.INCOMPLETE_EVENING -> R.drawable.kite_scene_evening
+        WidgetStateKind.GRACE_USED_YESTERDAY,
+        WidgetStateKind.RETURNING_AFTER_GAP,
+        WidgetStateKind.LOCKED_OR_NO_DATA,
+        -> R.drawable.kite_scene_grace
+        WidgetStateKind.INCOMPLETE_MORNING,
+        WidgetStateKind.INCOMPLETE_AFTERNOON,
+        WidgetStateKind.NO_HISTORY,
+        -> R.drawable.kite_scene_morning
+    }
+
+    private fun decodeSceneWithScrim(context: Context, kind: WidgetStateKind): Bitmap {
+        val capBytes = calculateWidgetMemoryCapBytes(context)
+        val resId = sceneResFor(kind)
+        // Bounds pass
+        val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeResource(context.resources, resId, opts)
+
+        val targetPx = 480
+        var sample = 1
+        while (opts.outWidth / (sample * 2) >= targetPx && opts.outHeight / (sample * 2) >= targetPx) {
+            sample *= 2
+        }
+        val decodeOpts = BitmapFactory.Options().apply {
+            inSampleSize = sample
+            inPreferredConfig = Bitmap.Config.RGB_565
+        }
+        val raw = BitmapFactory.decodeResource(context.resources, resId, decodeOpts)
+            ?: return createBitmap(1, 1, Bitmap.Config.RGB_565)
+
+        // Ensure strictly under memory cap (2 bytes/pixel for RGB_565)
+        var outW = raw.width.coerceAtMost(targetPx)
+        var outH = raw.height.coerceAtMost(targetPx)
+        while (outW.toLong() * outH.toLong() * 2L > capBytes && outW > 180) {
+            outW = (outW * 0.85f).toInt()
+            outH = (outH * 0.85f).toInt()
+        }
+
+        val scaled = raw.scale(outW, outH, true)
+        if (scaled !== raw) raw.recycle()
+
+        val result = scaled.copy(Bitmap.Config.RGB_565, true)
+        if (result !== scaled) scaled.recycle()
+
+        // Bake smooth bottom readability scrim directly onto the scene bitmap
+        val canvas = Canvas(result)
+        val scrim = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = LinearGradient(
+                0f, outH * 0.42f,
+                0f, outH.toFloat(),
+                intArrayOf(
+                    android.graphics.Color.TRANSPARENT,
+                    android.graphics.Color.argb(120, 12, 24, 52),
+                    android.graphics.Color.argb(215, 10, 20, 44),
+                ),
+                floatArrayOf(0f, 0.55f, 1f),
+                Shader.TileMode.CLAMP,
+            )
+        }
+        canvas.drawRect(0f, outH * 0.42f, outW.toFloat(), outH.toFloat(), scrim)
+        return result
+    }
+
+    private fun calculateWidgetMemoryCapBytes(context: Context): Long {
+        val (w, h) = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val wm = context.getSystemService(WindowManager::class.java)
+            val b = wm?.currentWindowMetrics?.bounds
+            if (b != null && b.width() > 0 && b.height() > 0) b.width().toLong() to b.height().toLong()
+            else context.resources.displayMetrics.run { widthPixels.toLong() to heightPixels.toLong() }
+        } else {
+            context.resources.displayMetrics.run { widthPixels.toLong() to heightPixels.toLong() }
+        }
+        return (6L * w * h)
+    }
+
     @Composable
     private fun WidgetSurface(
         context: Context,
         snapshot: WidgetSnapshot,
-        kiteBitmap: Bitmap?,
+        bgBitmap: Bitmap?,
         size: DpSize,
     ) {
-        val bgColor = ColorProvider(Color(0xFFF6F8FD))
-        val inkColor = ColorProvider(Color(0xFF152942))
-        val secondaryColor = ColorProvider(Color(0xFF485D77))
-        val primaryColor = ColorProvider(Color(0xFF2457C5))
-        val goldColor = ColorProvider(Color(0xFFFFBD55))
-        val subtleBg = ColorProvider(Color(0xFFEBF0FA))
+        val white = ColorProvider(Color.White)
+        val softWhite = ColorProvider(Color(0xFFE6EEFF))
+        val goldBg = ColorProvider(Color(0xFFFFBD55))
+        val goldInk = ColorProvider(Color(0xFF142742))
+        val fallbackBg = ColorProvider(Color(0xFF142A54))
+        val pillSubtle = ColorProvider(Color(0x38FFFFFF))
 
         val primaryIntent = buildRouteIntent(context, snapshot, snapshot.targetRoute)
         val breakIntent = buildRouteIntent(context, snapshot, WidgetTargetRoute.RECOVERY)
         val focusIntent = buildRouteIntent(context, snapshot, WidgetTargetRoute.RESUME_SESSION)
 
-        val rootModifier = GlanceModifier
-            .fillMaxSize()
-            .background(bgColor)
-            .cornerRadius(22.dp)
-            .padding(14.dp)
-            .clickable(actionStartActivity(primaryIntent))
+        val isNumericOnly = bgBitmap == null
 
-        when {
-            size.width >= LARGE.width && size.height >= LARGE.height -> {
-                Column(modifier = rootModifier, verticalAlignment = Alignment.Top) {
-                    Row(
-                        modifier = GlanceModifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
+        Box(
+            modifier = GlanceModifier
+                .fillMaxSize()
+                .cornerRadius(26.dp)
+                .background(if (isNumericOnly) fallbackBg else ColorProvider(Color(0xFF142A54)))
+                .clickable(actionStartActivity(primaryIntent)),
+        ) {
+            // Full-bleed edge-to-edge illustrated Kite sky scene!
+            if (bgBitmap != null) {
+                Image(
+                    provider = ImageProvider(bgBitmap),
+                    contentDescription = "Kite sky scene",
+                    contentScale = ContentScale.Crop,
+                    modifier = GlanceModifier.fillMaxSize(),
+                )
+            }
+
+            when {
+                // LARGE (4x3 / 4x4): Full poster card with headline, 7-day stars & quick actions
+                size.width >= LARGE.width && size.height >= LARGE.height -> {
+                    Column(
+                        modifier = GlanceModifier.fillMaxSize().padding(16.dp),
+                        verticalAlignment = Alignment.Bottom,
                     ) {
-                        if (kiteBitmap != null) {
-                            Image(
-                                provider = ImageProvider(kiteBitmap),
-                                contentDescription = "Kite companion",
-                                modifier = GlanceModifier.size(64.dp),
+                        Row(
+                            modifier = GlanceModifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            StatusPill(
+                                text = if (snapshot.earnedTodayIndicator) "★ DONE TODAY" else snapshot.headline.uppercase(),
+                                bg = if (snapshot.earnedTodayIndicator) goldBg else pillSubtle,
+                                ink = if (snapshot.earnedTodayIndicator) goldInk else white,
                             )
-                            Spacer(GlanceModifier.width(12.dp))
                         }
-                        Column(modifier = GlanceModifier.defaultWeight()) {
-                            StreakRow(snapshot.streakCount, inkColor, secondaryColor, snapshot.earnedTodayIndicator, goldColor)
+                        Spacer(GlanceModifier.defaultWeight())
+                        Row(verticalAlignment = Alignment.Bottom) {
                             Text(
-                                text = snapshot.headline,
-                                style = TextStyle(color = primaryColor, fontSize = 15.sp, fontWeight = FontWeight.Medium),
+                                text = formatCount(snapshot.streakCount),
+                                style = TextStyle(color = white, fontSize = 44.sp, fontWeight = FontWeight.Bold),
+                                maxLines = 1,
+                            )
+                            Spacer(GlanceModifier.width(6.dp))
+                            Text(
+                                text = if (snapshot.streakCount == 1) "day" else "days",
+                                style = TextStyle(color = softWhite, fontSize = 18.sp, fontWeight = FontWeight.Medium),
+                                modifier = GlanceModifier.padding(bottom = 6.dp),
                                 maxLines = 1,
                             )
                         }
-                    }
-
-                    Spacer(GlanceModifier.height(10.dp))
-                    Text(
-                        text = snapshot.subtitle,
-                        style = TextStyle(color = inkColor, fontSize = 16.sp, fontWeight = FontWeight.Medium),
-                        maxLines = 2,
-                    )
-                    if (snapshot.projectProgressLabel != null) {
-                        Spacer(GlanceModifier.height(2.dp))
                         Text(
-                            text = snapshot.projectProgressLabel!!,
-                            style = TextStyle(color = secondaryColor, fontSize = 12.sp),
+                            text = snapshot.subtitle,
+                            style = TextStyle(color = softWhite, fontSize = 14.sp, fontWeight = FontWeight.Medium),
                             maxLines = 1,
                         )
-                    }
-
-                    if (snapshot.sevenDayStrip.isNotEmpty()) {
+                        if (snapshot.sevenDayStrip.isNotEmpty()) {
+                            Spacer(GlanceModifier.height(10.dp))
+                            GlanceStarStrip(snapshot, goldBg, goldInk, pillSubtle, white)
+                        }
                         Spacer(GlanceModifier.height(12.dp))
-                        GlanceSevenDayStrip(snapshot, primaryColor, secondaryColor, goldColor, subtleBg)
+                        Row(modifier = GlanceModifier.fillMaxWidth()) {
+                            Box(
+                                modifier = GlanceModifier
+                                    .defaultWeight()
+                                    .height(48.dp)
+                                    .background(goldBg)
+                                    .cornerRadius(16.dp)
+                                    .clickable(actionStartActivity(primaryIntent)),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = snapshot.actionLabel,
+                                    style = TextStyle(color = goldInk, fontSize = 14.sp, fontWeight = FontWeight.Bold),
+                                    maxLines = 1,
+                                )
+                            }
+                            Spacer(GlanceModifier.width(8.dp))
+                            Box(
+                                modifier = GlanceModifier
+                                    .height(48.dp)
+                                    .padding(horizontal = 14.dp)
+                                    .background(pillSubtle)
+                                    .cornerRadius(16.dp)
+                                    .clickable(actionStartActivity(breakIntent)),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text("Rest", style = TextStyle(color = white, fontSize = 13.sp, fontWeight = FontWeight.Bold))
+                            }
+                            Spacer(GlanceModifier.width(6.dp))
+                            Box(
+                                modifier = GlanceModifier
+                                    .height(48.dp)
+                                    .padding(horizontal = 14.dp)
+                                    .background(pillSubtle)
+                                    .cornerRadius(16.dp)
+                                    .clickable(actionStartActivity(focusIntent)),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text("Focus", style = TextStyle(color = white, fontSize = 13.sp, fontWeight = FontWeight.Bold))
+                            }
+                        }
                     }
+                }
 
-                    Spacer(GlanceModifier.defaultWeight())
+                // WIDE (4x2): Expressive panoramic banner with chunky count, stars & gold CTA
+                size.width >= WIDE.width -> {
                     Row(
-                        modifier = GlanceModifier.fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = GlanceModifier.fillMaxSize().padding(14.dp),
+                        verticalAlignment = Alignment.Bottom,
                     ) {
+                        Column(
+                            modifier = GlanceModifier.defaultWeight(),
+                            verticalAlignment = Alignment.Bottom,
+                        ) {
+                            Row(verticalAlignment = Alignment.Bottom) {
+                                Text(
+                                    text = formatCount(snapshot.streakCount),
+                                    style = TextStyle(color = white, fontSize = 36.sp, fontWeight = FontWeight.Bold),
+                                    maxLines = 1,
+                                )
+                                Spacer(GlanceModifier.width(5.dp))
+                                Text(
+                                    text = if (snapshot.streakCount == 1) "day" else "days",
+                                    style = TextStyle(color = softWhite, fontSize = 15.sp, fontWeight = FontWeight.Medium),
+                                    modifier = GlanceModifier.padding(bottom = 5.dp),
+                                    maxLines = 1,
+                                )
+                            }
+                            Text(
+                                text = if (snapshot.earnedTodayIndicator) "Done today · nice glide" else snapshot.headline,
+                                style = TextStyle(color = softWhite, fontSize = 13.sp, fontWeight = FontWeight.Medium),
+                                maxLines = 1,
+                            )
+                            if (snapshot.sevenDayStrip.isNotEmpty()) {
+                                Spacer(GlanceModifier.height(6.dp))
+                                GlanceStarStrip(snapshot, goldBg, goldInk, pillSubtle, white)
+                            }
+                        }
+                        Spacer(GlanceModifier.width(10.dp))
                         Box(
                             modifier = GlanceModifier
-                                .defaultWeight()
                                 .height(48.dp)
-                                .background(primaryColor)
-                                .cornerRadius(14.dp)
+                                .padding(horizontal = 16.dp)
+                                .background(goldBg)
+                                .cornerRadius(16.dp)
                                 .clickable(actionStartActivity(primaryIntent)),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
                                 text = snapshot.actionLabel,
-                                style = TextStyle(color = ColorProvider(Color.White), fontSize = 14.sp, fontWeight = FontWeight.Bold),
-                                maxLines = 1,
-                            )
-                        }
-                        Spacer(GlanceModifier.width(8.dp))
-                        Box(
-                            modifier = GlanceModifier
-                                .height(48.dp)
-                                .padding(horizontal = 12.dp)
-                                .background(subtleBg)
-                                .cornerRadius(14.dp)
-                                .clickable(actionStartActivity(breakIntent)),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = "Rest",
-                                style = TextStyle(color = inkColor, fontSize = 13.sp, fontWeight = FontWeight.Medium),
-                                maxLines = 1,
-                            )
-                        }
-                        Spacer(GlanceModifier.width(8.dp))
-                        Box(
-                            modifier = GlanceModifier
-                                .height(48.dp)
-                                .padding(horizontal = 12.dp)
-                                .background(subtleBg)
-                                .cornerRadius(14.dp)
-                                .clickable(actionStartActivity(focusIntent)),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = "Focus",
-                                style = TextStyle(color = inkColor, fontSize = 13.sp, fontWeight = FontWeight.Medium),
+                                style = TextStyle(color = goldInk, fontSize = 14.sp, fontWeight = FontWeight.Bold),
                                 maxLines = 1,
                             )
                         }
                     }
                 }
-            }
 
-            size.width >= WIDE.width -> {
-                Row(
-                    modifier = rootModifier,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (kiteBitmap != null) {
-                        Image(
-                            provider = ImageProvider(kiteBitmap),
-                            contentDescription = "Kite companion",
-                            modifier = GlanceModifier.size(68.dp),
-                        )
-                        Spacer(GlanceModifier.width(12.dp))
-                    }
+                // COMPACT (2x2): Eye-catching full-bleed sky poster anchored by bold count + gold badge
+                else -> {
                     Column(
-                        modifier = GlanceModifier.defaultWeight(),
-                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = GlanceModifier.fillMaxSize().padding(12.dp),
+                        verticalAlignment = Alignment.Bottom,
+                        horizontalAlignment = Alignment.Start,
                     ) {
-                        StreakRow(snapshot.streakCount, inkColor, secondaryColor, snapshot.earnedTodayIndicator, goldColor)
-                        Text(
-                            text = snapshot.headline,
-                            style = TextStyle(color = primaryColor, fontSize = 13.sp, fontWeight = FontWeight.Medium),
-                            maxLines = 1,
-                        )
-                        Text(
-                            text = snapshot.subtitle,
-                            style = TextStyle(color = secondaryColor, fontSize = 12.sp),
-                            maxLines = 1,
-                        )
-                        if (snapshot.sevenDayStrip.isNotEmpty()) {
-                            Spacer(GlanceModifier.height(6.dp))
-                            GlanceSevenDayStrip(snapshot, primaryColor, secondaryColor, goldColor, subtleBg)
+                        Spacer(GlanceModifier.defaultWeight())
+                        Row(verticalAlignment = Alignment.Bottom) {
+                            Text(
+                                text = formatCount(snapshot.streakCount),
+                                style = TextStyle(color = white, fontSize = 36.sp, fontWeight = FontWeight.Bold),
+                                maxLines = 1,
+                            )
+                            Spacer(GlanceModifier.width(4.dp))
+                            Text(
+                                text = if (snapshot.streakCount == 1) "day" else "days",
+                                style = TextStyle(color = softWhite, fontSize = 14.sp, fontWeight = FontWeight.Medium),
+                                modifier = GlanceModifier.padding(bottom = 5.dp),
+                                maxLines = 1,
+                            )
                         }
-                    }
-                    Spacer(GlanceModifier.width(8.dp))
-                    Box(
-                        modifier = GlanceModifier
-                            .height(48.dp)
-                            .padding(horizontal = 12.dp)
-                            .background(primaryColor)
-                            .cornerRadius(14.dp)
-                            .clickable(actionStartActivity(primaryIntent)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = snapshot.actionLabel,
-                            style = TextStyle(color = ColorProvider(Color.White), fontSize = 13.sp, fontWeight = FontWeight.Bold),
-                            maxLines = 1,
+                        Spacer(GlanceModifier.height(3.dp))
+                        StatusPill(
+                            text = if (snapshot.earnedTodayIndicator) "★ Done today" else snapshot.headline,
+                            bg = if (snapshot.earnedTodayIndicator) goldBg else pillSubtle,
+                            ink = if (snapshot.earnedTodayIndicator) goldInk else white,
                         )
                     }
-                }
-            }
-
-            else -> {
-                // Compact ~2x2 layout: Kite + legible count + day/days + status
-                Column(
-                    modifier = rootModifier,
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (kiteBitmap != null) {
-                        Image(
-                            provider = ImageProvider(kiteBitmap),
-                            contentDescription = "Kite companion",
-                            modifier = GlanceModifier.size(46.dp),
-                        )
-                    }
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        Text(
-                            text = formatStreakCountCompact(snapshot.streakCount),
-                            style = TextStyle(color = inkColor, fontSize = 26.sp, fontWeight = FontWeight.Bold),
-                            maxLines = 1,
-                        )
-                        Spacer(GlanceModifier.width(4.dp))
-                        Text(
-                            text = if (snapshot.streakCount == 1) "day" else "days",
-                            style = TextStyle(color = secondaryColor, fontSize = 13.sp),
-                            maxLines = 1,
-                        )
-                    }
-                    Text(
-                        text = if (snapshot.earnedTodayIndicator) "Done today" else snapshot.headline,
-                        style = TextStyle(color = primaryColor, fontSize = 12.sp, fontWeight = FontWeight.Medium),
-                        maxLines = 1,
-                    )
                 }
             }
         }
     }
 
     @Composable
-    private fun StreakRow(
-        count: Int,
-        ink: ColorProvider,
-        secondary: ColorProvider,
-        earnedToday: Boolean,
-        gold: ColorProvider,
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+    private fun StatusPill(text: String, bg: ColorProvider, ink: ColorProvider) {
+        Box(
+            modifier = GlanceModifier
+                .background(bg)
+                .cornerRadius(50.dp)
+                .padding(horizontal = 9.dp, vertical = 3.dp),
+            contentAlignment = Alignment.Center,
+        ) {
             Text(
-                text = formatStreakCountCompact(count),
-                style = TextStyle(color = ink, fontSize = 26.sp, fontWeight = FontWeight.Bold),
+                text = text,
+                style = TextStyle(color = ink, fontSize = 11.sp, fontWeight = FontWeight.Bold),
                 maxLines = 1,
             )
-            Spacer(GlanceModifier.width(5.dp))
-            Text(
-                text = if (count == 1) "day" else "days",
-                style = TextStyle(color = secondary, fontSize = 14.sp),
-                maxLines = 1,
-            )
-            if (earnedToday) {
-                Spacer(GlanceModifier.width(6.dp))
-                Box(
-                    modifier = GlanceModifier
-                        .size(10.dp)
-                        .background(gold)
-                        .cornerRadius(5.dp),
-                ) {}
-            }
         }
     }
 
     @Composable
-    private fun GlanceSevenDayStrip(
+    private fun GlanceStarStrip(
         snapshot: WidgetSnapshot,
-        primary: ColorProvider,
-        secondary: ColorProvider,
-        gold: ColorProvider,
-        subtle: ColorProvider,
+        goldBg: ColorProvider,
+        goldInk: ColorProvider,
+        pillSubtle: ColorProvider,
+        white: ColorProvider,
     ) {
         Row(
             modifier = GlanceModifier.fillMaxWidth(),
@@ -366,23 +419,20 @@ class MomentumGlanceWidget : GlanceAppWidget() {
         ) {
             snapshot.sevenDayStrip.forEach { day ->
                 val bg = when (day.status) {
-                    DayStatus.EARNED -> gold
-                    DayStatus.PROTECTED -> ColorProvider(Color(0xFFCDE9E7))
-                    DayStatus.OPEN -> primary
-                    DayStatus.MISSED -> subtle
-                    DayStatus.FUTURE -> subtle
+                    DayStatus.EARNED -> goldBg
+                    DayStatus.PROTECTED -> ColorProvider(Color(0xFF7FD9D4))
+                    DayStatus.OPEN -> ColorProvider(Color(0xFFFFFFFF))
+                    else -> pillSubtle
+                }
+                val fg = when (day.status) {
+                    DayStatus.EARNED, DayStatus.PROTECTED, DayStatus.OPEN -> goldInk
+                    else -> white
                 }
                 val symbol = when (day.status) {
                     DayStatus.EARNED -> "★"
                     DayStatus.PROTECTED -> "☁"
                     DayStatus.OPEN -> "•"
-                    DayStatus.MISSED -> "○"
-                    DayStatus.FUTURE -> "·"
-                }
-                val symbolColor = when (day.status) {
-                    DayStatus.EARNED -> ColorProvider(Color(0xFF152942))
-                    DayStatus.OPEN -> ColorProvider(Color.White)
-                    else -> secondary
+                    else -> "·"
                 }
                 Column(
                     modifier = GlanceModifier.defaultWeight(),
@@ -395,17 +445,14 @@ class MomentumGlanceWidget : GlanceAppWidget() {
                             .cornerRadius(10.dp),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(
-                            text = symbol,
-                            style = TextStyle(color = symbolColor, fontSize = 10.sp, fontWeight = FontWeight.Bold),
-                        )
+                        Text(symbol, style = TextStyle(color = fg, fontSize = 10.sp, fontWeight = FontWeight.Bold))
                     }
                 }
             }
         }
     }
 
-    private fun formatStreakCountCompact(count: Int): String =
+    private fun formatCount(count: Int): String =
         if (count >= 10_000) "${count / 1000}k" else count.toString()
 
     private fun buildRouteIntent(

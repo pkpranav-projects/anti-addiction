@@ -1,6 +1,7 @@
 package dev.momentum.daily.feature.focus
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -99,15 +100,49 @@ fun FocusScreen(
         }
 
         if (active == null) {
-            CalmCard {
+            // Illustrated focus hero banner
+            CalmCard(
+                contentPadding = PaddingValues(0.dp),
+                lipColor = if (ext.isDark) androidx.compose.ui.graphics.Color(0xFF0A162B) else androidx.compose.ui.graphics.Color(0xFF163268),
+                borderColor = androidx.compose.ui.graphics.Color(0xFF2B529E),
+                lipHeight = 4.dp,
+            ) {
+                Box(modifier = Modifier.fillMaxWidth().height(132.dp)) {
+                    androidx.compose.foundation.Image(
+                        painter = androidx.compose.ui.res.painterResource(dev.momentum.daily.R.drawable.kite_scene_focus),
+                        contentDescription = null,
+                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                androidx.compose.ui.graphics.Brush.verticalGradient(
+                                    listOf(androidx.compose.ui.graphics.Color.Transparent, androidx.compose.ui.graphics.Color(0xD00B1C3D)),
+                                ),
+                            ),
+                    )
+                    Column(
+                        modifier = Modifier.align(Alignment.BottomStart).padding(18.dp),
+                    ) {
+                        Text(
+                            "Steady glide",
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = androidx.compose.ui.graphics.Color.White,
+                        )
+                        Text(
+                            "2+ active minutes with a brief note counts for today.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.85f),
+                        )
+                    }
+                }
+            }
+
+            CalmCard(lipHeight = 4.dp) {
                 Text("Planned focus session", style = MaterialTheme.typography.titleMedium)
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    "Finish at least 2 active minutes and note what you worked on to count for today.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = ext.secondaryInk,
-                )
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(10.dp))
                 // Preset duration chips (2, 5, 10, 15, 25, 40, 60 min)
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     presets.take(4).forEach { m ->

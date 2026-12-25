@@ -513,25 +513,53 @@ private fun StoryOneContent() {
             }
         }
     }
-    Spacer(Modifier.height(8.dp))
-    CalmCard(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+    Spacer(Modifier.height(4.dp))
+    CalmCard(
+        contentPadding = PaddingValues(0.dp),
+        lipColor = Color(0xFF163268),
+        borderColor = Color(0xFF2B529E),
+        lipHeight = 5.dp,
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(236.dp)
+                .background(MomentumPalette.MorningSkyBrush),
         ) {
-            Text(
-                text = times[idx],
-                style = TabularNumberStyle.copy(fontSize = 36.sp, fontWeight = FontWeight.Bold),
-                color = if (idx == 2) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+            androidx.compose.foundation.Image(
+                painter = androidx.compose.ui.res.painterResource(dev.momentum.daily.R.drawable.kite_scene_morning),
+                contentDescription = null,
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
             )
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        androidx.compose.ui.graphics.Brush.verticalGradient(
+                            0f to Color.Transparent,
+                            0.55f to Color(0x440D1E42),
+                            1f to Color(0xD90B1A38),
+                        ),
+                    ),
+            )
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(18.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Bottom,
             ) {
-                GenericMediaTile("Photo", idx >= 1)
-                KiteCompanion(pose = if (idx == 2) KitePose.CURIOUS else KitePose.NEUTRAL, size = 86.dp)
-                GenericMediaTile("Video", idx == 2)
+                Text(
+                    text = times[idx],
+                    style = TabularNumberStyle.copy(fontSize = 40.sp, fontWeight = FontWeight.ExtraBold),
+                    color = if (idx == 2) MomentumPalette.WarmGoldBright else Color.White,
+                )
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    GenericMediaTile("Photo", idx >= 1)
+                    GenericMediaTile("Video", idx == 2)
+                }
             }
         }
     }
@@ -547,17 +575,26 @@ private fun StoryOneContent() {
 @Composable
 private fun GenericMediaTile(label: String, highlighted: Boolean) {
     Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = if (highlighted) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f) else MomentumThemeAccess.colors.elevated,
-        border = BorderStroke(1.dp, if (highlighted) MaterialTheme.colorScheme.primary else MomentumThemeAccess.colors.border),
-        modifier = Modifier.size(width = 76.dp, height = 84.dp),
+        shape = RoundedCornerShape(14.dp),
+        color = if (highlighted) MomentumPalette.WarmGold else Color(0x44FFFFFF),
+        border = BorderStroke(1.5.dp, if (highlighted) MomentumPalette.WarmGoldBright else Color.White.copy(alpha = 0.55f)),
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-            Text(label, style = MaterialTheme.typography.labelSmall)
+            Icon(
+                Icons.Rounded.PlayArrow,
+                contentDescription = null,
+                tint = if (highlighted) MomentumPalette.WarmGoldInk else Color.White,
+                modifier = Modifier.size(16.dp),
+            )
+            Text(
+                label,
+                style = MaterialTheme.typography.labelMedium,
+                color = if (highlighted) MomentumPalette.WarmGoldInk else Color.White,
+            )
         }
     }
 }
@@ -668,42 +705,76 @@ private fun StoryThreeContent() {
 @Composable
 private fun StoryFourContent() {
     var completedPreview by remember { mutableStateOf(true) }
-    Spacer(Modifier.height(8.dp))
-    CalmCard {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+    Spacer(Modifier.height(4.dp))
+    CalmCard(
+        contentPadding = PaddingValues(0.dp),
+        lipColor = Color(0xFF163268),
+        borderColor = Color(0xFF2B529E),
+        lipHeight = 5.dp,
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(220.dp)
+                .background(MomentumPalette.WinSkyBrush),
         ) {
-            KiteCompanion(pose = if (completedPreview) KitePose.PROUD else KitePose.PEEKING, size = 84.dp)
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = if (completedPreview) "1 day · Done today" else "Start day one",
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Text(
-                    text = "“Start a 5-minute quiz”",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MomentumThemeAccess.colors.secondaryInk,
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(22.dp)
-                            .background(if (completedPreview) MomentumPalette.WarmGold else MomentumThemeAccess.colors.subtleSurface, CircleShape),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        if (completedPreview) {
-                            Icon(Icons.Rounded.Star, null, tint = MomentumPalette.WarmGoldInk, modifier = Modifier.size(13.dp))
-                        }
-                    }
-                    Text("Home-screen widget preview", style = MaterialTheme.typography.labelSmall, color = MomentumThemeAccess.colors.secondaryInk)
+            androidx.compose.foundation.Image(
+                painter = androidx.compose.ui.res.painterResource(
+                    if (completedPreview) dev.momentum.daily.R.drawable.kite_scene_win
+                    else dev.momentum.daily.R.drawable.kite_scene_morning,
+                ),
+                contentDescription = null,
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        androidx.compose.ui.graphics.Brush.verticalGradient(
+                            0f to Color.Transparent,
+                            0.55f to Color(0x440D1E42),
+                            1f to Color(0xE00B1A38),
+                        ),
+                    ),
+            )
+            Row(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = if (completedPreview) "1 day · Done today" else "Start day one",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = Color.White,
+                    )
+                    Text(
+                        text = "“Start a 5-minute quiz”",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White.copy(alpha = 0.85f),
+                    )
+                }
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = if (completedPreview) MomentumPalette.WarmGold else Color(0x55FFFFFF),
+                ) {
+                    Icon(
+                        Icons.Rounded.Star,
+                        contentDescription = null,
+                        tint = if (completedPreview) MomentumPalette.WarmGoldInk else Color.White,
+                        modifier = Modifier.padding(8.dp).size(18.dp),
+                    )
                 }
             }
         }
-        Spacer(Modifier.height(10.dp))
-        TextButton(onClick = { completedPreview = !completedPreview }) {
-            Text(if (completedPreview) "See before state" else "Preview day dot lighting up")
+        Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), contentAlignment = Alignment.Center) {
+            TextButton(onClick = { completedPreview = !completedPreview }) {
+                Text(if (completedPreview) "See before state" else "Preview day dot lighting up")
+            }
         }
     }
     SetupHeading("One small win keeps your streak going.")
